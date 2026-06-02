@@ -1,0 +1,1011 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>個人資產儀表板</title>
+<link href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+:root{
+  --bg:#f4f0eb;--bg2:#ede8e0;--bg3:#e5dfd5;--card:#faf7f3;
+  --border:rgba(120,95,70,.13);--border2:rgba(120,95,70,.25);
+  --text:#2d2318;--text2:#7a6650;--text3:#b0997e;
+  --blue:#4a7fa5;--blue2:#2e5f80;--blue-bg:#ddeaf4;
+  --coffee:#8b6340;--coffee2:#6b4a2a;--coffee-bg:#f0e6d8;
+  --green:#3a7d5a;--green-bg:#d6edd9;
+  --red:#b94040;--red-bg:#f5dada;
+  --gold:#b07d2e;
+  --shadow:0 2px 12px rgba(120,95,70,.10);
+  --shadow2:0 4px 24px rgba(120,95,70,.15);
+  --radius:14px;--rsm:8px;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:'LXGW WenKai TC',serif;background:var(--bg);color:var(--text);min-height:100vh;font-size:16px;line-height:1.7}
+.shell{max-width:1200px;margin:0 auto;padding:0 20px 60px}
+
+/* HEADER */
+header{padding:32px 0 22px;border-bottom:2px solid var(--border);margin-bottom:24px;display:flex;align-items:flex-end;justify-content:space-between;flex-wrap:wrap;gap:14px}
+.htitle{font-size:26px;color:var(--text);letter-spacing:.03em;line-height:1.2}
+.htitle em{color:var(--blue2);font-style:normal}
+.hsub{color:var(--text2);font-size:13px;margin-top:4px}
+.hright{text-align:right}
+.total-num{font-size:34px;color:var(--coffee2);letter-spacing:-.5px;line-height:1}
+.total-lbl{color:var(--text2);font-size:13px;margin-top:2px}
+.upd-btn{display:inline-flex;align-items:center;gap:6px;background:var(--blue2);color:#fff;border:none;border-radius:100px;padding:7px 16px;font-size:14px;cursor:pointer;transition:all .2s;font-family:'LXGW WenKai TC',serif;margin-top:8px;box-shadow:0 2px 8px rgba(46,95,128,.25)}
+.upd-btn:hover{background:var(--blue);transform:translateY(-1px)}
+.upd-btn:disabled{opacity:.6;cursor:not-allowed;transform:none}
+.dot-live{width:7px;height:7px;border-radius:50%;background:#6dd4a0;animation:blink 2s infinite;flex-shrink:0}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.3}}
+
+/* TABS */
+.tabs{display:flex;gap:4px;flex-wrap:wrap;border-bottom:2px solid var(--border);margin-bottom:22px}
+.tab{padding:9px 16px;font-size:15px;color:var(--text2);cursor:pointer;border:none;background:none;border-bottom:3px solid transparent;margin-bottom:-2px;transition:all .18s;font-family:'LXGW WenKai TC',serif;border-radius:var(--rsm) var(--rsm) 0 0}
+.tab:hover{color:var(--blue2);background:var(--blue-bg)}
+.tab.active{color:var(--blue2);border-bottom-color:var(--blue2);background:var(--card)}
+.panel{display:none}
+.panel.active{display:block;animation:fadeUp .3s ease}
+@keyframes fadeUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+
+/* KPI */
+.kgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:20px}
+.kpi{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:18px 20px;box-shadow:var(--shadow);border-top:3px solid var(--blue);transition:box-shadow .2s,transform .2s}
+.kpi:hover{box-shadow:var(--shadow2);transform:translateY(-2px)}
+.kpi.co{border-top-color:var(--coffee)}
+.kpi.gn{border-top-color:var(--green)}
+.kpi.rd{border-top-color:var(--red)}
+.kpi-lbl{font-size:12px;color:var(--text3);letter-spacing:.06em;margin-bottom:6px}
+.kpi-val{font-size:21px;color:var(--text);line-height:1.15;letter-spacing:-.3px}
+.kpi-sub{font-size:13px;color:var(--text2);margin-top:4px}
+.kpi-sub.pos{color:var(--green)}
+.kpi-sub.neg{color:var(--red)}
+
+/* LAYOUTS */
+.two-col{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-bottom:18px}
+.card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:20px 22px;box-shadow:var(--shadow);margin-bottom:18px}
+.ctitle{font-size:13px;color:var(--text3);letter-spacing:.08em;margin-bottom:16px;display:flex;align-items:center;gap:8px}
+.ctitle::before{content:'';display:inline-block;width:4px;height:16px;background:var(--blue2);border-radius:2px;flex-shrink:0}
+
+/* TABLE */
+.dt{width:100%;border-collapse:collapse;font-size:15px}
+.dt th{font-size:12px;color:var(--text3);letter-spacing:.05em;padding:0 8px 10px;text-align:left;border-bottom:1.5px solid var(--border2);font-weight:400;white-space:nowrap}
+.dt th.r,.dt td.r{text-align:right}
+.dt td{padding:11px 8px;border-bottom:1px solid var(--border);color:var(--text);vertical-align:middle}
+.dt tr:last-child td{border-bottom:none}
+.dt tr:hover td{background:var(--bg2)}
+.dt tfoot td{font-weight:400;color:var(--text2);border-top:1.5px solid var(--border2);border-bottom:none;padding-top:11px}
+.sname{font-size:15px;color:var(--text)}
+.scode{font-size:12px;color:var(--text3);margin-top:1px}
+.badge{display:inline-block;font-size:12px;padding:2px 8px;border-radius:5px}
+.bpos{background:var(--green-bg);color:var(--green)}
+.bneg{background:var(--red-bg);color:var(--red)}
+.bneu{background:var(--bg3);color:var(--text2)}
+.bblu{background:var(--blue-bg);color:var(--blue2)}
+.pos-t{color:var(--green)}
+.neg-t{color:var(--red)}
+
+/* BARS */
+.blist{display:flex;flex-direction:column;gap:13px}
+.blrow{display:flex;justify-content:space-between;font-size:14px;margin-bottom:4px}
+.blname{color:var(--text2);display:flex;align-items:center;gap:7px}
+.blpct{color:var(--text);font-weight:400}
+.btrack{height:5px;background:var(--bg3);border-radius:3px;overflow:hidden}
+.bfill{height:100%;border-radius:3px;transition:width .7s cubic-bezier(.4,0,.2,1)}
+
+/* DONUT */
+.donut-wrap{position:relative;height:230px}
+.legend{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.leg-item{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--text2)}
+.leg-dot{width:9px;height:9px;border-radius:2px;flex-shrink:0}
+
+/* RATE */
+.rate-row{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.rate-card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--rsm);padding:11px 14px;display:flex;justify-content:space-between;align-items:center}
+.rate-lbl{font-size:13px;color:var(--text2)}
+.rate-val{font-size:16px;color:var(--blue2)}
+
+/* PASSWORD OVERLAY */
+#pwOverlay{position:fixed;inset:0;background:var(--bg);z-index:9999;display:flex;align-items:center;justify-content:center;padding:20px}
+.pw-box{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:40px 36px;width:100%;max-width:380px;box-shadow:var(--shadow2);text-align:center}
+.pw-title{font-size:22px;color:var(--text);margin-bottom:6px}
+.pw-sub{font-size:14px;color:var(--text2);margin-bottom:28px}
+.pw-input{width:100%;background:var(--bg2);border:1.5px solid var(--border);border-radius:var(--rsm);padding:11px 14px;font-size:17px;color:var(--text);font-family:'LXGW WenKai TC',serif;outline:none;text-align:center;letter-spacing:.15em;margin-bottom:16px;transition:border-color .2s,box-shadow .2s}
+.pw-input:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(74,127,165,.15)}
+.pw-btn{width:100%;background:var(--blue2);color:#fff;border:none;border-radius:var(--rsm);padding:12px;font-size:16px;cursor:pointer;font-family:'LXGW WenKai TC',serif;transition:all .2s;box-shadow:0 2px 8px rgba(46,95,128,.25)}
+.pw-btn:hover{background:var(--blue)}
+.pw-err{font-size:13px;color:var(--red);margin-top:10px;min-height:20px}
+
+/* PROPERTY */
+.prop-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:16px}
+.prop-stat{background:var(--bg2);border-radius:var(--rsm);padding:13px 15px}
+.prop-slbl{font-size:12px;color:var(--text3);margin-bottom:4px}
+.prop-sval{font-size:19px;color:var(--text)}
+.prop-link{display:inline-flex;align-items:center;gap:5px;color:var(--blue2);font-size:13px;text-decoration:none;border:1px solid var(--blue);border-radius:6px;padding:4px 10px;transition:all .18s;margin-top:4px}
+.prop-link:hover{background:var(--blue-bg)}
+
+/* FIRE */
+.fire-track{height:10px;background:var(--bg3);border-radius:5px;overflow:hidden;margin:8px 0 5px}
+.fire-fill{height:100%;background:linear-gradient(90deg,var(--blue2),var(--coffee));border-radius:5px;transition:width 1s cubic-bezier(.4,0,.2,1)}
+.fire-cw{height:200px;position:relative}
+
+/* SETTINGS */
+.shdr{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;flex-wrap:wrap;gap:12px}
+.stitle{font-size:20px;color:var(--text)}
+.stitle small{font-size:13px;color:var(--text3);display:block;margin-top:2px}
+.sbtn{background:var(--blue2);color:#fff;border:none;border-radius:var(--rsm);padding:10px 24px;font-size:15px;cursor:pointer;font-family:'LXGW WenKai TC',serif;transition:all .2s;box-shadow:0 2px 8px rgba(46,95,128,.25)}
+.sbtn:hover{background:var(--blue);transform:translateY(-1px)}
+.fsec{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:20px 22px;box-shadow:var(--shadow);margin-bottom:18px}
+.fsec-title{font-size:14px;color:var(--blue2);letter-spacing:.06em;margin-bottom:14px;padding-bottom:10px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:8px}
+.fsec-title::before{content:'';display:inline-block;width:4px;height:16px;background:var(--coffee);border-radius:2px;flex-shrink:0}
+.flbl{font-size:13px;color:var(--text2);margin-bottom:4px;display:block}
+.finput{width:100%;background:var(--bg2);border:1.5px solid var(--border);border-radius:var(--rsm);padding:9px 12px;font-size:15px;color:var(--text);font-family:'LXGW WenKai TC',serif;transition:border-color .2s,box-shadow .2s;outline:none}
+.finput:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(74,127,165,.15)}
+.ig3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.ig4{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.ig2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.irow{margin-bottom:12px}
+
+/* TRADE TABLE in settings */
+.trade-wrap{overflow-x:auto;margin-bottom:8px}
+.trade-tbl{width:100%;border-collapse:collapse;font-size:14px;min-width:600px}
+.trade-tbl th{font-size:12px;color:var(--text3);letter-spacing:.05em;padding:6px 8px 8px;text-align:left;border-bottom:1.5px solid var(--border2);font-weight:400;white-space:nowrap;background:var(--bg2)}
+.trade-tbl td{padding:7px 6px;border-bottom:1px solid var(--border);vertical-align:middle}
+.trade-tbl tr:last-child td{border-bottom:none}
+.trade-tbl .finput{padding:6px 8px;font-size:14px}
+.trade-tbl select.finput{cursor:pointer}
+.del-btn{background:var(--red-bg);border:1px solid rgba(185,64,64,.2);color:var(--red);width:30px;height:30px;border-radius:6px;cursor:pointer;font-size:16px;display:flex;align-items:center;justify-content:center;transition:all .18s;flex-shrink:0}
+.del-btn:hover{background:#f5dada}
+.add-btn{display:inline-flex;align-items:center;gap:5px;background:var(--blue-bg);border:1px solid var(--blue);color:var(--blue2);border-radius:var(--rsm);padding:6px 14px;font-size:13px;cursor:pointer;font-family:'LXGW WenKai TC',serif;transition:all .18s;margin-top:8px}
+.add-btn:hover{background:var(--blue-bg);border-color:var(--blue2)}
+
+/* SUMMARY BOX */
+.hsum{background:var(--bg2);border:1px solid var(--border);border-radius:var(--rsm);padding:10px 14px;margin-top:12px;font-size:14px;color:var(--text2);display:flex;flex-wrap:wrap;gap:14px}
+.hsum strong{color:var(--text)}
+
+/* TRADE LOG: recent indicator */
+.recent-row{background:rgba(46,95,128,.04)}
+.old-row{opacity:.55}
+
+/* AI LOG */
+.ailog{background:var(--bg2);border:1px solid var(--border);border-radius:var(--rsm);padding:10px 14px;font-size:13px;color:var(--text2);margin-top:14px;line-height:1.7}
+
+/* MONTH TOGGLE */
+.show-all-btn{font-size:12px;color:var(--blue2);background:none;border:none;cursor:pointer;padding:4px 0;font-family:'LXGW WenKai TC',serif;text-decoration:underline}
+
+/* RESPONSIVE */
+@media(max-width:900px){
+  .kgrid{grid-template-columns:repeat(2,1fr)}
+  .two-col{grid-template-columns:1fr}
+  .ig4{grid-template-columns:1fr 1fr}
+  .rate-row{grid-template-columns:1fr 1fr}
+  .prop-grid{grid-template-columns:1fr 1fr}
+}
+@media(max-width:600px){
+  body{font-size:15px}
+  .shell{padding:0 14px 48px}
+  .kgrid{grid-template-columns:1fr 1fr;gap:10px}
+  .kpi-val{font-size:18px}
+  .ig3{grid-template-columns:1fr 1fr}
+  .ig4{grid-template-columns:1fr 1fr}
+  .ig2{grid-template-columns:1fr}
+  .rate-row{grid-template-columns:1fr}
+  .prop-grid{grid-template-columns:1fr}
+  .htitle{font-size:22px}
+  .total-num{font-size:28px}
+  .tabs{gap:2px}
+  .tab{padding:8px 11px;font-size:14px}
+  .dt{font-size:13px}
+  .dt th,.dt td{padding:9px 5px}
+  .card,.fsec{padding:15px 14px}
+  .shdr{flex-direction:column;align-items:flex-start}
+}
+</style>
+</head>
+<body>
+<div class="shell">
+
+<header>
+  <div>
+    <div class="htitle">個人資產<em>總覽</em></div>
+    <div class="hsub" id="lastUpd">載入中⋯</div>
+  </div>
+  <div class="hright">
+    <div class="total-num" id="hTotal">—</div>
+    <div class="total-lbl">流動資產合計（TWD）</div>
+    <button class="upd-btn" onclick="fetchPrices()" id="fetchBtn">
+      <span class="dot-live"></span>更新即時股價
+    </button>
+  </div>
+</header>
+
+<nav class="tabs">
+  <button class="tab active" onclick="sw('overview',this)">總覽</button>
+  <button class="tab" onclick="sw('tw',this)">台股</button>
+  <button class="tab" onclick="sw('us',this)">美股</button>
+  <button class="tab" onclick="sw('cash',this)">現金資產</button>
+  <button class="tab" onclick="sw('prop',this)">不動產</button>
+  <button class="tab" onclick="sw('fire',this)">FIRE 規劃</button>
+  <button class="tab" onclick="sw('settings',this)">⚙ 輸入資料</button>
+</nav>
+
+<!-- OVERVIEW -->
+<div id="tab-overview" class="panel active">
+  <div class="kgrid" id="kvOverview"></div>
+  <div class="two-col">
+    <div class="card">
+      <div class="ctitle">資產配置比例</div>
+      <div class="blist" id="ovBars"></div>
+    </div>
+    <div class="card">
+      <div class="ctitle">配置圓餅圖</div>
+      <div class="donut-wrap"><canvas id="donut"></canvas></div>
+      <div class="legend" id="donutLeg"></div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="ctitle">匯率參考</div>
+    <div class="rate-row" id="rateCards"></div>
+  </div>
+</div>
+
+<!-- TW -->
+<div id="tab-tw" class="panel">
+  <div class="kgrid" id="kvTW"></div>
+  <div class="card">
+    <div class="ctitle">台股持倉明細</div>
+    <div style="overflow-x:auto">
+      <table class="dt">
+        <thead><tr>
+          <th>股票</th><th class="r">持股數</th><th class="r">均價</th>
+          <th class="r">現價</th><th class="r">市值（TWD）</th>
+          <th class="r">未實現損益</th><th class="r">報酬率</th>
+        </tr></thead>
+        <tbody id="twTbl"></tbody>
+        <tfoot id="twFoot"></tfoot>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- US -->
+<div id="tab-us" class="panel">
+  <div class="kgrid" id="kvUS"></div>
+  <div class="card">
+    <div class="ctitle">美股持倉明細</div>
+    <p style="font-size:12px;color:var(--text3);margin-bottom:12px">損益以買入均匯計算，現價以當前匯率換算市值</p>
+    <div style="overflow-x:auto">
+      <table class="dt">
+        <thead><tr>
+          <th>代號</th><th class="r">股數</th><th class="r">均價（USD）</th>
+          <th class="r">現價（USD）</th><th class="r">市值（TWD）</th>
+          <th class="r">未實現損益</th><th class="r">報酬率</th>
+        </tr></thead>
+        <tbody id="usTbl"></tbody>
+        <tfoot id="usFoot"></tfoot>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- CASH -->
+<div id="tab-cash" class="panel">
+  <div class="kgrid" id="kvCash"></div>
+  <div class="card">
+    <div class="ctitle">現金資產明細</div>
+    <div style="overflow-x:auto">
+      <table class="dt">
+        <thead><tr>
+          <th>項目</th><th class="r">金額（TWD）</th><th class="r">佔總資產</th>
+        </tr></thead>
+        <tbody id="cashTbl"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- PROPERTY -->
+<div id="tab-prop" class="panel">
+  <div class="kgrid" id="kvProp"></div>
+  <div class="card">
+    <div class="ctitle">大坪林 ONE 預售屋</div>
+    <div class="prop-grid" id="propStats"></div>
+    <hr style="border:none;border-top:1px solid var(--border);margin:14px 0">
+    <div style="font-size:14px;color:var(--text2);line-height:1.9">
+      <p>📍 新北市新店區 · 捷運大坪林站步行 5 分鐘</p>
+      <p>🏗️ 預計 2026 年底交屋 · SRC 鋼骨結構</p>
+      <p style="margin-top:10px">查詢最新實價登錄，手動更新區域均價：</p>
+      <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px">
+        <a class="prop-link" href="https://market.591.com.tw/104741" target="_blank" rel="noopener">591 實價登錄 ↗</a>
+        <a class="prop-link" href="https://www.leju.com.tw/community/La031159679f2c8" target="_blank" rel="noopener">樂居成交紀錄 ↗</a>
+        <a class="prop-link" href="https://price.houseprice.tw/list/%E6%96%B0%E5%8C%97%E5%B8%82_city/%E6%96%B0%E5%BA%97%E5%8D%80_zip/%E5%A4%A7%E5%9D%AA%E6%9E%97ONE_kw/" target="_blank" rel="noopener">5168 房價走勢 ↗</a>
+        <a class="prop-link" href="https://www.rakuya.com.tw/community/55349/realprice" target="_blank" rel="noopener">樂屋網實價 ↗</a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- FIRE -->
+<div id="tab-fire" class="panel">
+  <div class="kgrid" id="kvFire"></div>
+  <div class="two-col">
+    <div class="card">
+      <div class="ctitle">FIRE 達成進度</div>
+      <div id="firePctRow" style="display:flex;justify-content:space-between;font-size:14px;color:var(--text2)"></div>
+      <div class="fire-track"><div class="fire-fill" id="fireBar" style="width:0%"></div></div>
+      <div id="fireLbls" style="display:flex;justify-content:space-between;font-size:12px;color:var(--text3);margin-top:4px"></div>
+      <div class="blist" style="margin-top:20px" id="fireTypes"></div>
+    </div>
+    <div class="card">
+      <div class="ctitle">資產成長預估</div>
+      <div class="fire-cw"><canvas id="fireChart"></canvas></div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="ctitle">FIRE 說明</div>
+    <div style="font-size:14px;color:var(--text2);line-height:2" id="fireInfo"></div>
+  </div>
+</div>
+
+<!-- SETTINGS -->
+<div id="tab-settings" class="panel">
+  <div class="shdr">
+    <div class="stitle">輸入資料<small>資料儲存於本機，關閉後仍保留</small></div>
+    <button class="sbtn" onclick="saveData()">儲存並更新儀表板</button>
+  </div>
+
+  <!-- 匯率 -->
+  <div class="fsec">
+    <div class="fsec-title">匯率設定</div>
+    <div class="ig4">
+      <div class="irow"><label class="flbl">USD / TWD（當前）</label><input class="finput" id="s-usd" type="number" step="0.01" placeholder="31.31"></div>
+      <div class="irow"><label class="flbl">USD / TWD（買入均匯）</label><input class="finput" id="s-usd-cost" type="number" step="0.01" placeholder="31.16"></div>
+      <div class="irow"><label class="flbl">JPY / TWD</label><input class="finput" id="s-jpy" type="number" step="0.001" placeholder="0.196"></div>
+      <div class="irow"><label class="flbl">EUR / TWD</label><input class="finput" id="s-eur" type="number" step="0.01" placeholder="36.37"></div>
+    </div>
+  </div>
+
+  <!-- 台股 -->
+  <div class="fsec">
+    <div class="fsec-title">台股交易紀錄（每次買賣分別輸入，系統自動合併計算均價）</div>
+    <div class="trade-wrap">
+      <table class="trade-tbl">
+        <thead><tr>
+          <th style="width:90px">日期</th>
+          <th style="width:80px">代號</th>
+          <th style="width:120px">股票名稱</th>
+          <th style="width:65px">買/賣</th>
+          <th style="width:85px">股數</th>
+          <th style="width:100px">成交價（TWD）</th>
+          <th style="width:32px"></th>
+        </tr></thead>
+        <tbody id="twTradeRows"></tbody>
+      </table>
+    </div>
+    <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+      <button class="add-btn" onclick="addTrade('tw')">＋ 新增一筆台股</button>
+      <button class="show-all-btn" id="twShowAllBtn" onclick="toggleShowAll('tw')">顯示全部歷史紀錄</button>
+    </div>
+    <div id="tw-summary" style="margin-top:10px"></div>
+  </div>
+
+  <!-- 美股 -->
+  <div class="fsec">
+    <div class="fsec-title">美股交易紀錄（每次買賣分別輸入，系統自動合併計算均價）</div>
+    <div class="trade-wrap">
+      <table class="trade-tbl">
+        <thead><tr>
+          <th style="width:90px">日期</th>
+          <th style="width:70px">代號</th>
+          <th style="width:65px">買/賣</th>
+          <th style="width:75px">股數</th>
+          <th style="width:100px">成交價（USD）</th>
+          <th style="width:32px"></th>
+        </tr></thead>
+        <tbody id="usTradeRows"></tbody>
+      </table>
+    </div>
+    <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+      <button class="add-btn" onclick="addTrade('us')">＋ 新增一筆美股</button>
+      <button class="show-all-btn" id="usShowAllBtn" onclick="toggleShowAll('us')">顯示全部歷史紀錄</button>
+    </div>
+    <div id="us-summary" style="margin-top:10px"></div>
+  </div>
+
+  <!-- 現金 -->
+  <div class="fsec">
+    <div class="fsec-title">現金 / 其他資產（TWD）</div>
+    <div id="cash-inputs"></div>
+    <button class="add-btn" onclick="addCashItem()">＋ 新增項目</button>
+  </div>
+
+  <!-- 不動產 -->
+  <div class="fsec">
+    <div class="fsec-title">不動產設定</div>
+    <div class="ig2">
+      <div class="irow"><label class="flbl">建案名稱</label><input class="finput" id="s-pname" type="text"></div>
+      <div class="irow"><label class="flbl">坪數（不含車位）</label><input class="finput" id="s-psqm" type="number" step="0.01"></div>
+      <div class="irow"><label class="flbl">主建物購買價（萬，即總價扣除車位）</label><input class="finput" id="s-pmain" type="number"></div>
+      <div class="irow"><label class="flbl">車位購買價（萬）</label><input class="finput" id="s-ppark" type="number"></div>
+      <div class="irow"><label class="flbl">已付金額（萬）</label><input class="finput" id="s-ppaid" type="number"></div>
+      <div class="irow"><label class="flbl">區域參考均價（萬/坪，請定期更新）</label><input class="finput" id="s-punit" type="number" step="0.1"></div>
+    </div>
+    <p style="font-size:12px;color:var(--text3);margin-top:6px">↑ 均價請至實價登錄查詢後手動填入；帳面損益僅計算主建物部分，車位視為不賺不賠</p>
+  </div>
+
+  <!-- FIRE -->
+  <div class="fsec">
+    <div class="fsec-title">FIRE 規劃設定</div>
+    <div class="ig4">
+      <div class="irow"><label class="flbl">目前年齡</label><input class="finput" id="s-age" type="number"></div>
+      <div class="irow"><label class="flbl">家庭年支出（萬）</label><input class="finput" id="s-spend" type="number"></div>
+      <div class="irow"><label class="flbl">年存（萬）</label><input class="finput" id="s-save" type="number"></div>
+      <div class="irow"><label class="flbl">預期年化報酬（%）</label><input class="finput" id="s-ret" type="number" step="0.1"></div>
+    </div>
+  </div>
+
+  <!-- 密碼 -->
+  <div class="fsec">
+    <div class="fsec-title">變更密碼</div>
+    <div class="ig2">
+      <div class="irow"><label class="flbl">新密碼</label><input class="finput" id="s-pw1" type="password" placeholder="輸入新密碼"></div>
+      <div class="irow"><label class="flbl">確認新密碼</label><input class="finput" id="s-pw2" type="password" placeholder="再輸入一次"></div>
+    </div>
+    <button class="add-btn" onclick="changePw()" style="margin-top:8px">更新密碼</button>
+    <div id="pwMsg" style="font-size:13px;margin-top:8px;min-height:18px"></div>
+  </div>
+
+  <div style="text-align:right;margin-bottom:10px">
+    <button class="sbtn" onclick="saveData()">儲存並更新儀表板</button>
+  </div>
+  <div class="ailog" id="aiLog">💡 股票現價透過上方「更新即時股價」連接 Google Sheets 自動抓取</div>
+</div>
+
+</div><!-- /shell -->
+
+<!-- PASSWORD OVERLAY -->
+<div id="pwOverlay">
+  <div class="pw-box">
+    <div class="pw-title">個人資產儀表板</div>
+    <div class="pw-sub">請輸入密碼以繼續</div>
+    <input class="pw-input" id="pwInput" type="password" placeholder="••••••••" onkeydown="if(event.key==='Enter')checkPw()">
+    <button class="pw-btn" onclick="checkPw()">進入</button>
+    <div class="pw-err" id="pwErr"></div>
+  </div>
+</div>
+
+<script>
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// GOOGLE SHEETS CSV URL
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+const SHEET_ID = '1W80K3_qCnuChxMmlpqxNxSSnnkXqOKWZQ6tFL2SDGbo';
+const PRICES_SHEET = 'prices';
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// PASSWORD
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+function checkPw() {
+  const input = document.getElementById('pwInput').value;
+  const stored = localStorage.getItem('pf_pw') || 'emily2026';
+  if (input === stored) {
+    sessionStorage.setItem('pf_auth','1');
+    document.getElementById('pwOverlay').style.display = 'none';
+    document.getElementById('pwInput').value = '';
+  } else {
+    document.getElementById('pwErr').textContent = '密碼錯誤，請再試一次';
+    document.getElementById('pwInput').value = '';
+    document.getElementById('pwInput').focus();
+  }
+}
+// Check auth on load
+(function(){
+  if (sessionStorage.getItem('pf_auth') === '1') {
+    document.getElementById('pwOverlay').style.display = 'none';
+  } else {
+    setTimeout(() => document.getElementById('pwInput').focus(), 100);
+  }
+})();
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// DEFAULT DATA
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+const DEFAULT = {
+  rates:{ usd:31.313, usdCost:31.16, jpy:0.1961, eur:36.37 },
+  // tw/us trades: { date, symbol, name(tw), side:'buy'|'sell', shares, price }
+  twTrades:[
+    {date:'2026-06-01',symbol:'2330',name:'台積電',side:'buy',shares:673,price:2211.07},
+    {date:'2026-06-01',symbol:'2881',name:'富邦金',side:'buy',shares:8774,price:63.54},
+    {date:'2026-06-01',symbol:'0050',name:'元大台灣50',side:'buy',shares:637,price:85.54},
+    {date:'2026-06-01',symbol:'2412',name:'中華電',side:'buy',shares:2941.06,price:120.64},
+  ],
+  usTrades:[
+    {date:'2026-06-01',symbol:'QQQ',side:'buy',shares:16,price:645.44},
+    {date:'2026-06-01',symbol:'VOO',side:'buy',shares:16,price:642.63},
+    {date:'2026-06-01',symbol:'TSLA',side:'buy',shares:1,price:472.91},
+    {date:'2026-06-01',symbol:'AMZN',side:'buy',shares:1,price:209.40},
+    {date:'2026-06-01',symbol:'TLT',side:'buy',shares:2,price:89.78},
+  ],
+  prices:{
+    '2330':2355,'2881':110.5,'0050':105.5,'2412':140.5,
+    'QQQ':738.49,'VOO':695.03,'TSLA':421.63,'AMZN':264.56,'TLT':84.87
+  },
+  cashItems:[
+    {label:'台幣存款',value:1302595},
+    {label:'美金存款（TWD換算）',value:2688791},
+    {label:'日元存款-IB（TWD換算）',value:571421},
+    {label:'搬磚投入資金',value:663969},
+    {label:'中華電留才增給',value:69027},
+  ],
+  property:{name:'大坪林 ONE',sqm:24.12,mainPrice:1600,parkPrice:250,paid:355.5,unitPrice:68.1},
+  fire:{age:30,yearSpend:250,yearlySave:100,returnRate:8.0},
+  showAllTW:false,showAllUS:false,
+};
+
+let DATA = (() => {
+  try { const s = localStorage.getItem('pf_v6'); return s ? JSON.parse(s) : JSON.parse(JSON.stringify(DEFAULT)); }
+  catch(e) { return JSON.parse(JSON.stringify(DEFAULT)); }
+})();
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// COMPUTE HOLDINGS
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+function computeHoldings(trades) {
+  const map = {};
+  trades.forEach(t => {
+    if (!t.symbol || !t.shares) return;
+    const sym = t.symbol.toUpperCase();
+    if (!map[sym]) map[sym] = { symbol:sym, name:t.name||sym, totalCost:0, totalShares:0 };
+    const dir = (t.side === 'sell') ? -1 : 1;
+    map[sym].totalShares += dir * (t.shares||0);
+    if (t.side !== 'sell') map[sym].totalCost += (t.price||0) * (t.shares||0);
+  });
+  return Object.values(map)
+    .filter(h => h.totalShares > 0.001)
+    .map(h => ({ ...h, avgCost: h.totalShares > 0 ? h.totalCost / h.totalShares : 0 }));
+}
+
+function compute() {
+  const { rates, prices, cashItems, property } = DATA;
+  const twH = computeHoldings(DATA.twTrades);
+  const usH = computeHoldings(DATA.usTrades);
+  const twMV   = twH.reduce((s,h) => s + (prices[h.symbol]||0)*h.totalShares, 0);
+  const twCost = twH.reduce((s,h) => s + h.totalCost, 0);
+  // US: market value uses current rate; cost uses buy rate
+  const usMV   = usH.reduce((s,h) => s + (prices[h.symbol]||0)*h.totalShares*rates.usd, 0);
+  const usCost = usH.reduce((s,h) => s + h.totalCost*rates.usdCost, 0);
+  const cashMV = cashItems.reduce((s,c) => s + (c.value||0), 0);
+  const grand  = twMV + usMV + cashMV;
+  const propEst  = property.sqm * property.unitPrice * 10000;
+  const propMain = property.mainPrice * 10000;
+  const propPaid = property.paid * 10000;
+  return { twH, usH, twMV, twCost, usMV, usCost, cashMV, grand, propEst, propMain, propPaid };
+}
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// HELPERS
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+const COLORS = ['#4a7fa5','#8b6340','#5b9e76','#9b7bbf','#d4844a','#4e9fa8','#b07d2e','#7a8fba','#c46060'];
+const fmtN = n => '$' + Math.round(Math.abs(n)).toLocaleString();
+const fmtS = n => (n >= 0 ? '+' : '-') + '$' + Math.abs(Math.round(n)).toLocaleString();
+const pctS = (a,b) => b ? ((a/b-1)*100).toFixed(1)+'%' : '—';
+const pctN = (a,b) => b ? (a/b-1)*100 : 0;
+const wan  = n => (n/10000).toFixed(1) + '萬';
+
+function kpiHTML(kpis) {
+  return kpis.map(k => `<div class="kpi ${k.cls||''}">
+    <div class="kpi-lbl">${k.lbl}</div>
+    <div class="kpi-val">${k.val}</div>
+    <div class="kpi-sub ${k.scls||''}">${k.sub}</div>
+  </div>`).join('');
+}
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// RENDER ALL
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+let donutChart=null, fireChart=null;
+
+function renderAll() {
+  const c = compute();
+  document.getElementById('hTotal').textContent = fmtN(c.grand);
+  document.getElementById('lastUpd').textContent = '更新時間：' +
+    new Date().toLocaleString('zh-TW',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'});
+  renderOverview(c); renderTW(c); renderUS(c); renderCash(c);
+  renderProp(c); renderFire(c); renderSettingsForm();
+}
+
+function renderOverview(c) {
+  document.getElementById('kvOverview').innerHTML = kpiHTML([
+    {lbl:'流動資產合計', val:fmtN(c.grand), sub:'TWD'},
+    {lbl:'台股市值', val:fmtN(c.twMV), sub:(c.twMV/c.grand*100).toFixed(1)+'% 佔比', cls:'co'},
+    {lbl:'美股市值', val:fmtN(c.usMV), sub:(c.usMV/c.grand*100).toFixed(1)+'% 佔比', cls:'gn'},
+    {lbl:'現金資產', val:fmtN(c.cashMV), sub:(c.cashMV/c.grand*100).toFixed(1)+'% 佔比'},
+  ]);
+
+  // Big categories for overview
+  const cats = [
+    {label:'台股', value:c.twMV, color:COLORS[0]},
+    {label:'美股', value:c.usMV, color:COLORS[2]},
+    ...DATA.cashItems.filter(ci=>ci.value>0).map((ci,i)=>({label:ci.label, value:ci.value, color:COLORS[3+i]})),
+  ].filter(c=>c.value>0).sort((a,b)=>b.value-a.value);
+  const total = cats.reduce((s,c)=>s+c.value,0)||1;
+
+  document.getElementById('ovBars').innerHTML = cats.map(sg => {
+    const p = (sg.value/total*100).toFixed(1);
+    return `<div>
+      <div class="blrow"><span class="blname"><span style="width:9px;height:9px;border-radius:2px;background:${sg.color};display:inline-block"></span>${sg.label}</span>
+      <span class="blpct">${p}% &nbsp;<span style="font-weight:400;color:var(--text2)">${fmtN(sg.value)}</span></span></div>
+      <div class="btrack"><div class="bfill" style="width:${p}%;background:${sg.color}"></div></div>
+    </div>`;
+  }).join('');
+
+  if(donutChart){donutChart.destroy();donutChart=null;}
+  donutChart = new Chart(document.getElementById('donut'),{
+    type:'doughnut',
+    data:{labels:cats.map(c=>c.label),datasets:[{data:cats.map(c=>c.value),backgroundColor:cats.map(c=>c.color),borderWidth:2,borderColor:'#faf7f3',hoverOffset:5}]},
+    options:{responsive:true,maintainAspectRatio:false,cutout:'63%',plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>` ${ctx.label}: ${(ctx.parsed/total*100).toFixed(1)}%`}}}}
+  });
+  document.getElementById('donutLeg').innerHTML = cats.map(sg =>
+    `<span class="leg-item"><span class="leg-dot" style="background:${sg.color}"></span>${sg.label}</span>`).join('');
+
+  document.getElementById('rateCards').innerHTML = [
+    {lbl:'USD / TWD（即時）', val:DATA.rates.usd.toFixed(3)},
+    {lbl:'JPY / TWD', val:DATA.rates.jpy.toFixed(4)},
+    {lbl:'EUR / TWD', val:DATA.rates.eur.toFixed(3)},
+  ].map(r=>`<div class="rate-card"><span class="rate-lbl">${r.lbl}</span><span class="rate-val">${r.val}</span></div>`).join('');
+}
+
+function renderTW(c) {
+  const pnl = c.twMV - c.twCost;
+  document.getElementById('kvTW').innerHTML = kpiHTML([
+    {lbl:'台股市值', val:fmtN(c.twMV), sub:'TWD'},
+    {lbl:'未實現損益', val:fmtS(pnl), sub:pctS(c.twMV,c.twCost), cls:pnl>=0?'gn':'rd', scls:pnl>=0?'pos':'neg'},
+    {lbl:'持倉成本', val:fmtN(c.twCost), sub:'TWD', cls:'co'},
+    {lbl:'佔流動資產', val:(c.twMV/c.grand*100).toFixed(1)+'%', sub:'資產佔比'},
+  ]);
+  document.getElementById('twTbl').innerHTML = c.twH.map(h => {
+    const mv=(DATA.prices[h.symbol]||0)*h.totalShares, pnl2=mv-h.totalCost, r=pctN(mv,h.totalCost);
+    return `<tr><td><div class="sname">${h.name}</div><div class="scode">${h.symbol}</div></td>
+      <td class="r">${h.totalShares.toFixed(2)}</td>
+      <td class="r">$${h.avgCost.toFixed(2)}</td>
+      <td class="r">$${(DATA.prices[h.symbol]||0).toLocaleString()}</td>
+      <td class="r">${fmtN(mv)}</td>
+      <td class="r ${pnl2>=0?'pos-t':'neg-t'}">${fmtS(pnl2)}</td>
+      <td class="r"><span class="badge ${r>=0?'bpos':'bneg'}">${r>=0?'+':''}${r.toFixed(1)}%</span></td></tr>`;
+  }).join('');
+  document.getElementById('twFoot').innerHTML = `<tr>
+    <td colspan="4">合計</td><td class="r">${fmtN(c.twMV)}</td>
+    <td class="r ${pnl>=0?'pos-t':'neg-t'}">${fmtS(pnl)}</td>
+    <td class="r"><span class="badge ${pnl>=0?'bpos':'bneg'}">${pctS(c.twMV,c.twCost)}</span></td></tr>`;
+}
+
+function renderUS(c) {
+  const pnl = c.usMV - c.usCost;
+  document.getElementById('kvUS').innerHTML = kpiHTML([
+    {lbl:'美股市值', val:fmtN(c.usMV), sub:'TWD（以即時匯率換算）'},
+    {lbl:'未實現損益', val:fmtS(pnl), sub:pctS(c.usMV,c.usCost)+' （含匯損益）', cls:pnl>=0?'gn':'rd', scls:pnl>=0?'pos':'neg'},
+    {lbl:'持倉成本', val:fmtN(c.usCost), sub:`USD×${DATA.rates.usdCost}（買入均匯）`, cls:'co'},
+    {lbl:'USD/TWD（即時）', val:DATA.rates.usd.toFixed(3), sub:'當前匯率'},
+  ]);
+  document.getElementById('usTbl').innerHTML = c.usH.map(h => {
+    const mv=(DATA.prices[h.symbol]||0)*h.totalShares*DATA.rates.usd;
+    const cost=h.totalCost*DATA.rates.usdCost;
+    const pnl2=mv-cost, r=pctN(mv,cost);
+    return `<tr><td><div class="sname">${h.symbol}</div></td>
+      <td class="r">${h.totalShares}</td>
+      <td class="r">$${h.avgCost.toFixed(2)}</td>
+      <td class="r">$${(DATA.prices[h.symbol]||0).toFixed(2)}</td>
+      <td class="r">${fmtN(mv)}</td>
+      <td class="r ${pnl2>=0?'pos-t':'neg-t'}">${fmtS(pnl2)}</td>
+      <td class="r"><span class="badge ${r>=0?'bpos':'bneg'}">${r>=0?'+':''}${r.toFixed(1)}%</span></td></tr>`;
+  }).join('');
+  document.getElementById('usFoot').innerHTML = `<tr>
+    <td colspan="4">合計</td><td class="r">${fmtN(c.usMV)}</td>
+    <td class="r ${pnl>=0?'pos-t':'neg-t'}">${fmtS(pnl)}</td>
+    <td class="r"><span class="badge ${pnl>=0?'bpos':'bneg'}">${pctS(c.usMV,c.usCost)}</span></td></tr>`;
+}
+
+function renderCash(c) {
+  document.getElementById('kvCash').innerHTML = kpiHTML([
+    {lbl:'現金合計', val:fmtN(c.cashMV), sub:'TWD'},
+    {lbl:'現金佔比', val:(c.cashMV/c.grand*100).toFixed(1)+'%', sub:'佔流動資產', cls:'co'},
+    {lbl:'項目數量', val:DATA.cashItems.length+'項', sub:'現金資產'},
+    {lbl:'平均每項', val:DATA.cashItems.length?fmtN(c.cashMV/DATA.cashItems.length):'—', sub:'TWD'},
+  ]);
+  document.getElementById('cashTbl').innerHTML = DATA.cashItems.map(ci => `
+    <tr><td>${ci.label}</td>
+    <td class="r">${fmtN(ci.value)}</td>
+    <td class="r"><span class="badge bblu">${(ci.value/c.grand*100).toFixed(1)}%</span></td></tr>`).join('');
+}
+
+function renderProp(c) {
+  const p = DATA.property;
+  const estMV = p.sqm * p.unitPrice * 10000;
+  const mainCost = p.mainPrice * 10000;
+  const papGain = estMV - mainCost;
+  const papPct = pctN(estMV, mainCost);
+  document.getElementById('kvProp').innerHTML = kpiHTML([
+    {lbl:'主建物購買價', val:wan(mainCost), sub:`${p.mainPrice}萬（車位另計 ${p.parkPrice}萬）`, cls:'co'},
+    {lbl:'房貸餘額（預估）', val:wan((p.mainPrice+p.parkPrice-p.paid)*10000), sub:'交屋後開始繳', cls:'rd'},
+    {lbl:'區域參考市值', val:wan(estMV), sub:`${p.sqm}坪 × ${p.unitPrice}萬/坪`},
+    {lbl:'主建物帳面損益', val:fmtS(papGain), sub:(papGain>=0?'+':'')+papPct.toFixed(1)+'%（僅供參考）', cls:papGain>=0?'gn':'rd', scls:papGain>=0?'pos':'neg'},
+  ]);
+  document.getElementById('propStats').innerHTML = [
+    {lbl:'建案名稱', val:p.name},
+    {lbl:'坪數（不含車位）', val:p.sqm+'坪'},
+    {lbl:'主建物購買價', val:p.mainPrice+'萬'},
+    {lbl:'車位購買價', val:p.parkPrice+'萬'},
+    {lbl:'已付金額', val:p.paid+'萬'},
+    {lbl:'區域參考均價', val:p.unitPrice+'萬/坪（請定期更新）'},
+  ].map(s=>`<div class="prop-stat"><div class="prop-slbl">${s.lbl}</div><div class="prop-sval">${s.val}</div></div>`).join('');
+}
+
+function renderFire(c) {
+  const { age, yearSpend, yearlySave, returnRate } = DATA.fire;
+  const fireTarget = Math.round(yearSpend * 25); // 4% rule
+  const cur = Math.round(c.grand / 10000);
+  const pct = Math.min(cur / fireTarget * 100, 100);
+  const r = returnRate / 100;
+  let fireAge = null, labels = [], vals = [];
+  let running = cur;
+  for (let a = age; a <= 75; a++) {
+    labels.push(a + '歲'); vals.push(Math.round(running));
+    if (!fireAge && running >= fireTarget) fireAge = a;
+    running = running * (1 + r) + yearlySave;
+  }
+
+  // CoastFIRE: min assets now that grow to fireTarget by age 65 without more savings
+  const yearsToRetire = 65 - age;
+  const coastTarget = Math.round(fireTarget / Math.pow(1 + r, yearsToRetire));
+
+  document.getElementById('kvFire').innerHTML = kpiHTML([
+    {lbl:'目前資產（萬）', val:cur.toLocaleString(), sub:'距 FIRE 目標 '+(fireTarget-cur).toLocaleString()+'萬'},
+    {lbl:'FIRE 目標（萬）', val:fireTarget.toLocaleString(), sub:yearSpend+'萬×25 倍（4% 法則）', cls:'co'},
+    {lbl:'預估達成年齡', val:fireAge?fireAge+'歲':'75歲後', sub:fireAge?`還需 ${fireAge-age} 年`:'建議增加儲蓄', cls:fireAge&&fireAge<=55?'gn':''},
+    {lbl:'完成進度', val:pct.toFixed(1)+'%', sub:`年存 ${yearlySave}萬・年化 ${returnRate}%`, cls:pct>=50?'gn':''},
+  ]);
+
+  document.getElementById('firePctRow').innerHTML = `<span>距 FIRE 進度</span><span>${pct.toFixed(1)}%</span>`;
+  document.getElementById('fireBar').style.width = pct + '%';
+  document.getElementById('fireLbls').innerHTML = `<span>${cur.toLocaleString()}萬</span><span>目標 ${fireTarget.toLocaleString()}萬</span>`;
+
+  const fireTypes = [
+    {lbl:'Lean FIRE（極簡・年支100萬）', t:Math.round(100*25), c:COLORS[2]},
+    {lbl:'Regular FIRE（年支150萬）', t:Math.round(150*25), c:COLORS[0]},
+    {lbl:'你的 FIRE（年支'+yearSpend+'萬）', t:fireTarget, c:COLORS[1]},
+    {lbl:'Fat FIRE（年支400萬）', t:Math.round(400*25), c:COLORS[3]},
+  ];
+  document.getElementById('fireTypes').innerHTML = fireTypes.map(f => {
+    const p2 = Math.min(cur/f.t*100,100).toFixed(1);
+    return `<div>
+      <div class="blrow"><span class="blname">${f.lbl}</span><span class="blpct">${p2}% ／ ${f.t.toLocaleString()}萬</span></div>
+      <div class="btrack"><div class="bfill" style="width:${p2}%;background:${f.c}"></div></div>
+    </div>`;
+  }).join('');
+
+  document.getElementById('fireInfo').innerHTML = `
+    <p>📌 <strong>4% 法則</strong>：退休後每年提取資產的 4%，理論上資金可無限延續。以年支出 ${yearSpend} 萬計算，需累積 <strong>${fireTarget.toLocaleString()} 萬</strong>。</p>
+    <p>📌 <strong>CoastFIRE</strong>：現在至少需有 <strong>${coastTarget.toLocaleString()} 萬</strong>，65歲前不需再存錢，靠複利即可達成 FIRE 目標。你目前${cur >= coastTarget ? '✅ <span class="pos-t">已達到 CoastFIRE！</span>' : '尚未達到 CoastFIRE（差 '+(coastTarget-cur).toLocaleString()+'萬）'}。</p>
+    <p>📌 <strong>BaristaFIRE</strong>：若每年兼職收入可補 ${Math.round(yearSpend*0.4)} 萬，則只需累積 ${Math.round(yearSpend*0.6*25).toLocaleString()} 萬即可半退休。</p>
+  `;
+
+  if(fireChart){fireChart.destroy();fireChart=null;}
+  const gc='rgba(120,95,70,.1)',tc='rgba(120,95,70,.5)';
+  fireChart = new Chart(document.getElementById('fireChart'),{
+    type:'line',
+    data:{labels,datasets:[
+      {label:'資產預估（萬）',data:vals,borderColor:COLORS[0],backgroundColor:'rgba(74,127,165,.08)',borderWidth:2,fill:true,tension:.35,pointRadius:0},
+      {label:'FIRE目標',data:labels.map(()=>fireTarget),borderColor:COLORS[1],borderDash:[4,4],borderWidth:1.5,pointRadius:0}
+    ]},
+    options:{responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>` ${ctx.dataset.label}: ${ctx.parsed.y.toLocaleString()}萬`}}},
+      scales:{
+        x:{ticks:{color:tc,font:{size:11},maxTicksLimit:10},grid:{display:false}},
+        y:{ticks:{color:tc,font:{size:11},callback:v=>v.toLocaleString()+'萬'},grid:{color:gc}}
+      }
+    }
+  });
+}
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// SETTINGS FORM
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+function renderSettingsForm() {
+  const {rates, property, fire} = DATA;
+  document.getElementById('s-usd').value = rates.usd;
+  document.getElementById('s-usd-cost').value = rates.usdCost;
+  document.getElementById('s-jpy').value = rates.jpy;
+  document.getElementById('s-eur').value = rates.eur;
+  document.getElementById('s-pname').value = property.name;
+  document.getElementById('s-psqm').value = property.sqm;
+  document.getElementById('s-pmain').value = property.mainPrice;
+  document.getElementById('s-ppark').value = property.parkPrice;
+  document.getElementById('s-ppaid').value = property.paid;
+  document.getElementById('s-punit').value = property.unitPrice;
+  document.getElementById('s-age').value = fire.age;
+  document.getElementById('s-spend').value = fire.yearSpend;
+  document.getElementById('s-save').value = fire.yearlySave;
+  document.getElementById('s-ret').value = fire.returnRate;
+  renderTradeTable('tw');
+  renderTradeTable('us');
+  renderCashInputs();
+}
+
+// ── TRADE TABLE RENDER ──
+const ONE_MONTH = 30 * 24 * 3600 * 1000;
+
+function renderTradeTable(mkt) {
+  const trades = mkt === 'tw' ? DATA.twTrades : DATA.usTrades;
+  const showAll = mkt === 'tw' ? DATA.showAllTW : DATA.showAllUS;
+  const now = Date.now();
+  const tbody = document.getElementById(mkt + 'TradeRows');
+  const btn   = document.getElementById(mkt + 'ShowAllBtn');
+
+  // Sort by date desc
+  const sorted = [...trades].map((t,i)=>({...t,_i:i})).sort((a,b)=>b.date.localeCompare(a.date));
+  const recent = sorted.filter(t => (now - new Date(t.date).getTime()) <= ONE_MONTH);
+  const old    = sorted.filter(t => (now - new Date(t.date).getTime()) >  ONE_MONTH);
+  const toShow = showAll ? sorted : recent.concat(old.map(t=>({...t,_old:true})));
+
+  let html = '';
+  toShow.forEach(t => {
+    const isOld = !!t._old;
+    const i = t._i;
+    if (mkt === 'tw') {
+      html += `<tr class="${isOld?'old-row':'recent-row'}" ${isOld?'style="display:none"':''} data-old="${isOld}" data-mkt="tw">
+        <td><input class="finput" type="date" value="${t.date||''}" onchange="DATA.twTrades[${i}].date=this.value"></td>
+        <td><input class="finput" value="${t.symbol||''}" oninput="DATA.twTrades[${i}].symbol=this.value.toUpperCase()" style="text-transform:uppercase"></td>
+        <td><input class="finput" value="${t.name||''}" oninput="DATA.twTrades[${i}].name=this.value" placeholder="名稱"></td>
+        <td><select class="finput" onchange="DATA.twTrades[${i}].side=this.value">
+          <option value="buy" ${t.side==='buy'?'selected':''}>買入</option>
+          <option value="sell" ${t.side==='sell'?'selected':''}>賣出</option>
+        </select></td>
+        <td><input class="finput" type="number" step="0.01" value="${t.shares||''}" oninput="DATA.twTrades[${i}].shares=+this.value"></td>
+        <td><input class="finput" type="number" step="0.01" value="${t.price||''}" oninput="DATA.twTrades[${i}].price=+this.value"></td>
+        <td><button class="del-btn" onclick="removeTrade('tw',${i})">×</button></td>
+      </tr>`;
+    } else {
+      html += `<tr class="${isOld?'old-row':'recent-row'}" ${isOld?'style="display:none"':''} data-old="${isOld}" data-mkt="us">
+        <td><input class="finput" type="date" value="${t.date||''}" onchange="DATA.usTrades[${i}].date=this.value"></td>
+        <td><input class="finput" value="${t.symbol||''}" oninput="DATA.usTrades[${i}].symbol=this.value.toUpperCase()" style="text-transform:uppercase"></td>
+        <td><select class="finput" onchange="DATA.usTrades[${i}].side=this.value">
+          <option value="buy" ${t.side==='buy'?'selected':''}>買入</option>
+          <option value="sell" ${t.side==='sell'?'selected':''}>賣出</option>
+        </select></td>
+        <td><input class="finput" type="number" step="0.01" value="${t.shares||''}" oninput="DATA.usTrades[${i}].shares=+this.value"></td>
+        <td><input class="finput" type="number" step="0.01" value="${t.price||''}" oninput="DATA.usTrades[${i}].price=+this.value"></td>
+        <td><button class="del-btn" onclick="removeTrade('us',${i})">×</button></td>
+      </tr>`;
+    }
+  });
+  tbody.innerHTML = html;
+
+  const oldCount = old.length;
+  btn.textContent = showAll ? '只顯示近一個月' : `顯示全部歷史紀錄（共 ${sorted.length} 筆，另有 ${oldCount} 筆超過1個月）`;
+
+  // Show summary
+  const holdings = computeHoldings(mkt==='tw'?DATA.twTrades:DATA.usTrades);
+  document.getElementById(mkt+'-summary').innerHTML = holdings.length ? `
+    <div class="hsum">${holdings.map(h =>
+      `<span><strong>${h.name||h.symbol}</strong> 持有 <strong>${h.totalShares.toFixed(2)}</strong> 股・均價 <strong>$${h.avgCost.toFixed(2)}</strong></span>`
+    ).join('<span style="color:var(--border2)">｜</span>')}</div>` : '';
+}
+
+function toggleShowAll(mkt) {
+  if (mkt === 'tw') DATA.showAllTW = !DATA.showAllTW;
+  else DATA.showAllUS = !DATA.showAllUS;
+  renderTradeTable(mkt);
+  // show/hide old rows
+  const rows = document.querySelectorAll(`tr[data-old="true"][data-mkt="${mkt}"]`);
+  const show = mkt === 'tw' ? DATA.showAllTW : DATA.showAllUS;
+  rows.forEach(r => r.style.display = show ? '' : 'none');
+}
+
+function addTrade(mkt) {
+  const today = new Date().toISOString().slice(0,10);
+  if (mkt === 'tw') DATA.twTrades.push({date:today,symbol:'',name:'',side:'buy',shares:0,price:0});
+  else DATA.usTrades.push({date:today,symbol:'',side:'buy',shares:0,price:0});
+  renderTradeTable(mkt);
+}
+
+function removeTrade(mkt, i) {
+  if (mkt === 'tw') DATA.twTrades.splice(i,1);
+  else DATA.usTrades.splice(i,1);
+  renderTradeTable(mkt);
+}
+
+function renderCashInputs() {
+  document.getElementById('cash-inputs').innerHTML = DATA.cashItems.map((ci,i) => `
+    <div style="display:grid;grid-template-columns:1fr 140px 32px;gap:8px;margin-bottom:10px">
+      <input class="finput" value="${ci.label||''}" oninput="DATA.cashItems[${i}].label=this.value" placeholder="項目名稱">
+      <input class="finput" type="number" value="${ci.value||''}" oninput="DATA.cashItems[${i}].value=+this.value" placeholder="金額">
+      <button class="del-btn" onclick="DATA.cashItems.splice(${i},1);renderCashInputs()" aria-label="刪除">×</button>
+    </div>`).join('');
+}
+
+function addCashItem() { DATA.cashItems.push({label:'',value:0}); renderCashInputs(); }
+
+function saveData() {
+  const g = id => document.getElementById(id);
+  DATA.rates.usd      = +g('s-usd').value      || DATA.rates.usd;
+  DATA.rates.usdCost  = +g('s-usd-cost').value  || DATA.rates.usdCost;
+  DATA.rates.jpy      = +g('s-jpy').value      || DATA.rates.jpy;
+  DATA.rates.eur      = +g('s-eur').value      || DATA.rates.eur;
+  DATA.property.name      = g('s-pname').value || DATA.property.name;
+  DATA.property.sqm       = +g('s-psqm').value  || DATA.property.sqm;
+  DATA.property.mainPrice = +g('s-pmain').value || DATA.property.mainPrice;
+  DATA.property.parkPrice = +g('s-ppark').value || DATA.property.parkPrice;
+  DATA.property.paid      = +g('s-ppaid').value || DATA.property.paid;
+  DATA.property.unitPrice = +g('s-punit').value || DATA.property.unitPrice;
+  DATA.fire.age        = +g('s-age').value   || DATA.fire.age;
+  DATA.fire.yearSpend  = +g('s-spend').value || DATA.fire.yearSpend;
+  DATA.fire.yearlySave = +g('s-save').value  || DATA.fire.yearlySave;
+  DATA.fire.returnRate = +g('s-ret').value   || DATA.fire.returnRate;
+  localStorage.setItem('pf_v6', JSON.stringify(DATA));
+  renderAll();
+  document.getElementById('aiLog').textContent = '✓ 已儲存並更新，下次開啟瀏覽器將自動載入';
+}
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// FETCH from Google Sheets
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+async function fetchPrices() {
+  const btn = document.getElementById('fetchBtn');
+  const log = document.getElementById('aiLog');
+  btn.disabled = true;
+  btn.innerHTML = '<span class="dot-live"></span>查詢中⋯';
+  if(log) log.textContent = '正在從 Google Sheets 讀取即時股價⋯';
+
+  try {
+    const url = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:csv&sheet=${encodeURIComponent(PRICES_SHEET)}&t=${Date.now()}`;
+    const res = await fetch(url, { signal: AbortSignal.timeout(10000) });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const csv = await res.text();
+    const lines = csv.trim().split('\n').slice(1); // skip header
+    let updated = 0;
+    lines.forEach(line => {
+      const cols = line.split(',').map(c => c.replace(/^"|"$/g,'').trim());
+      if (cols.length < 2) return;
+      const sym = cols[0].toUpperCase();
+      const val = parseFloat(cols[1]);
+      if (!sym || isNaN(val) || val <= 0) return;
+      if (sym === 'USD_TWD') { DATA.rates.usd = val; }
+      else if (sym === 'JPY_TWD') { DATA.rates.jpy = val; }
+      else if (sym === 'EUR_TWD') { DATA.rates.eur = val; }
+      else { DATA.prices[sym] = val; updated++; }
+    });
+    localStorage.setItem('pf_v6', JSON.stringify(DATA));
+    renderAll();
+    if(log) log.textContent = `✓ 已從 Google Sheets 更新 ${updated} 支股票及匯率 · ${new Date().toLocaleTimeString('zh-TW')}`;
+  } catch(e) {
+    if(log) log.textContent = `讀取失敗（${e.message}）。請確認 Sheets 分頁名稱為「prices」且已設為公開，或手動更新現價。`;
+  }
+  btn.disabled = false;
+  btn.innerHTML = '<span class="dot-live"></span>更新即時股價';
+}
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// TAB SWITCH
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+function sw(name, btn) {
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(b=>b.classList.remove('active'));
+  document.getElementById('tab-'+name).classList.add('active');
+  btn.classList.add('active');
+}
+
+function changePw() {
+  const p1 = document.getElementById('s-pw1').value.trim();
+  const p2 = document.getElementById('s-pw2').value.trim();
+  const msg = document.getElementById('pwMsg');
+  if (!p1) { msg.style.color='var(--red)'; msg.textContent='請輸入新密碼'; return; }
+  if (p1 !== p2) { msg.style.color='var(--red)'; msg.textContent='兩次密碼不一致'; return; }
+  localStorage.setItem('pf_pw', p1);
+  msg.style.color='var(--green)'; msg.textContent='✓ 密碼已更新';
+  document.getElementById('s-pw1').value='';
+  document.getElementById('s-pw2').value='';
+}
+
+renderAll();
+</script>
+</body>
+</html>
